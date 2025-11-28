@@ -1,0 +1,16 @@
+buildscript {
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+// Updated Android Gradle Plugin to latest stable version
+        classpath "com.android.tools.build:gradle:8.5.2"
+// Uncomment if you use Kotlin
+// classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:1.9.24"
+    }
+}
+
+task clean(type: Delete) {
+    delete rootProject.buildDir
+}

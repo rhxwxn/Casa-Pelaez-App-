@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Payment Options UI Preview</title>
+  <style>
+    :root {
+      --green:#2E7D32; /* button_dark */
+      --light:#43A047; /* button_primary */
+      --white:#ffffff;
+      --bg:#f7f7f7;
+    }
+    body { font-family: system-ui, Arial, sans-serif; margin:0; background:var(--bg); }
+    .page { max-width:480px; margin:24px auto; background:#fff; border-radius:12px; box-shadow:0 6px 24px rgba(0,0,0,.08); overflow:hidden; position:relative; }
+    .banner { background:var(--green); color:var(--white); text-align:center; padding:16px; font-weight:700; letter-spacing:.5px; }
+    .subbanner { background:#fff3cd; color:#856404; text-align:center; padding:10px; font-weight:600; border-top:1px solid #ffeeba; border-bottom:1px solid #ffeeba; }
+    .content { padding:16px; }
+    .qr { border:4px solid var(--green); border-radius:8px; padding:8px; display:flex; align-items:center; justify-content:center; }
+    .qr img { max-width:100%; height:auto; }
+    .btn { display:block; width:100%; padding:12px 14px; margin-top:12px; border:none; border-radius:8px; color:var(--white); font-weight:600; cursor:pointer; }
+    .btn-primary { background:var(--light); }
+    .btn-dark { background:var(--green); }
+    .note { font-size:13px; color:#555; margin-top:10px; }
+    .row { margin-top:12px; }
+    .label { font-size:14px; font-weight:600; color:#333; }
+    .options { display:flex; gap:12px; margin-top:8px; }
+    .hidden { display:none; }
+    /* Cart badge and panel */
+    .cart-btn { position:absolute; top:12px; right:12px; background:#fff; border:1px solid #ddd; border-radius:20px; padding:8px 12px; box-shadow:0 2px 8px rgba(0,0,0,.08); cursor:pointer; }
+    .cart-btn .badge { position:absolute; top:-6px; right:-6px; background:#ff3b30; color:#fff; width:20px; height:20px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; }
+    .cart-panel { position:absolute; top:56px; right:12px; width:calc(100% - 24px); max-height:50vh; overflow:auto; background:#fff; border:1px solid #eee; border-radius:10px; box-shadow:0 8px 24px rgba(0,0,0,.12); }
+    .cart-panel.hidden { display:none; }
+    .cart-header { display:flex; align-items:center; justify-content:space-between; padding:10px 12px; border-bottom:1px solid #eee; font-weight:700; }
+    .cart-list { padding:8px 12px; }
+    .cart-item { padding:8px 0; border-bottom:1px dashed #eee; }
+    .cart-item .line1 { font-weight:600; }
+    .cart-item .line2 { font-size:13px; color:#666; }
+    .cart-item .status { font-size:12px; color:#555; }
+    .cart-item .status.changed { color:#D32F2F; font-weight:700; }
+    .cart-empty { color:#777; font-size:14px; padding:12px 8px; }
+    .cart-footer { padding:10px 12px; border-top:1px solid #eee; display:flex; justify-content:flex-end; }
+    .primary { background:var(--light); color:#fff; border:none; padding:8px 12px; border-radius:8px; cursor:pointer; }
+  </style>
+  <script>
+    // Preview logic: reads ?price, ?status, ?balance to compute Amount Due
+    function getQueryParam(name) {
+      const params = new URLSearchParams(window.location.search);
+      return params.get(name);
+    }
+    document.addEventListener('DOMContentLoaded', () => {
+      const priceParam = parseFloat(getQueryParam('price'));
+      const totalPrice = Number.isFinite(priceParam) ? priceParam : 1000; // demo default
+      const status = (getQueryParam('status') || '').toUpperCase();
+      const balParam = parseFloat(getQueryParam('balance'));
+      const balance = Number.isFinite(balParam) ? balParam : NaN;
+      const down = (totalPrice * 0.5).toFixed(2);
+      document.getElementById('price').textContent = `₱${totalPrice.toFixed(2)}`;
+      document.getElementById('downpayment').textContent = `₱${down}`;
+      let amountDue = 0;
+      if (status === 'ACCEPTED') {
+        amountDue = totalPrice;
+      } else if (status === 'PARTIALLY PAID') {
+        amountDue = Number.isFinite(balance) ? balance : totalPrice;
+      } else if (status === 'FULLY PAID') {
+        amountDue = Number.isFinite(balance) ? balance : 0;
+      } else {
+        amountDue = totalPrice;
+      }
+      document.getElementById('partialBanner').textContent = `Amount Due: ₱${amountDue.toFixed(2)}`;
+
+      const methodRadios = document.querySelectorAll('input[name="method"]');
+
+      function showOtcModal() {
+        const ok = confirm('Please visit Casa Pelaez.\n\nClick OK to mark as OVER THE COUNTER PAYMENT.');
+        if (ok) {
+          alert('Status would be updated to OVER THE COUNTER PAYMENT (preview).');
+        }
+      }
+      function showOnlineModal() {
+        const w = window.open('', '', 'width=420,height=520');
+        if (!w) return;
+        w.document.write(`<!doctype html><title>Scan to Pay</title><div style="font:14px/1.4 system-ui;padding:16px;">
+          <h2 style="margin:0 0 12px;">SCAN TO PAY</h2>
+          <div style="border:4px solid #2E7D32;border-radius:8px;padding:8px;text-align:center;">
+            <img src="qr_casa_pelaez.png" alt="QR" style="max-width:100%;height:auto;" onerror="this.src='https://dummyimage.com/360x360/ffffff/000000.png&text=QR+Preview'" />
+          </div>
+          <p>Scan using your banking app, then upload the screenshot as proof in the app.</p>
+          <button onclick="window.close()" style="display:block;width:100%;padding:10px 14px;border:none;border-radius:8px;background:#2E7D32;color:#fff;font-weight:600;cursor:pointer;">Close</button>
+        </div>`);
+      }
+      methodRadios.forEach(r => r.addEventListener('change', () => {
+        const method = document.querySelector('input[name="method"]:checked').value;
+        if (method === 'otc') showOtcModal(); else showOnlineModal();
+      }));
+    });
+  </script>
+</head>
+<body>
+  <div class="page">
+    <div class="banner">Payment Options</div>
+    <div id="partialBanner" class="subbanner">Amount Due: ₱0.00</div>
+    <button class="cart-btn" id="cartButton">🛒<span class="badge" id="cartBadge">0</span></button>
+    <div id="cartPanel" class="cart-panel hidden">
+      <div class="cart-header"><span>My Bookings</span><button id="cartClose" class="primary" style="background:#eee;color:#333;">Close</button></div>
+      <div id="cartList" class="cart-list"><div class="cart-empty">Sign in to load your cart.</div></div>
+      <div class="cart-footer"><button id="cartMarkSeen" class="primary">Mark updates as seen</button></div>
+    </div>
+    <div class="content">
+      <div class="row"><span class="label">Total Price:</span> <span id="price">₱0.00</span></div>
+      <div class="row"><span class="label">Downpayment (50%):</span> <span id="downpayment">₱0.00</span></div>
+
+      <div class="row">
+        <span class="label">Choose Payment Method:</span>
+        <div class="options">
+          <label><input type="radio" name="method" value="otc" checked> Over the Counter</label>
+          <label><input type="radio" name="method" value="online"> Online</label>
+        </div>
+      </div>
+
+      <p class="note">Preview only. Selecting Over the Counter shows a modal with Casa Pelaez message and marks status as OVER THE COUNTER PAYMENT. Selecting Online shows a modal with the Scan to Pay header and QR (qr_casa_pelaez.png).</p>
+    </div>
+  </div>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const cartButton = document.getElementById('cartButton');
+    const cartBadge = document.getElementById('cartBadge');
+    const cartPanel = document.getElementById('cartPanel');
+    const cartList = document.getElementById('cartList');
+    const cartClose = document.getElementById('cartClose');
+    const cartMarkSeen = document.getElementById('cartMarkSeen');
+
+    const AUTH_TOKEN = localStorage.getItem('auth_token') || '';
+    function authHeaders() {
+      const h = {};
+      if (AUTH_TOKEN) h['Authorization'] = 'Bearer ' + AUTH_TOKEN;
+      return h;
+    }
+
+    async function refreshBadge() {
+      try {
+        if (!AUTH_TOKEN) { cartBadge.textContent = '–'; return; }
+        const res = await fetch('../server/get_cart_badge.php', { headers: authHeaders() });
+        const data = await res.json();
+        if (data && data.success) cartBadge.textContent = String(data.badge_count);
+        else cartBadge.textContent = '!';
+      } catch { cartBadge.textContent = '!'; }
+    }
+
+    async function openCart() {
+      cartPanel.classList.remove('hidden');
+      cartList.innerHTML = '<div class="cart-empty">Loading…</div>';
+      try {
+        if (!AUTH_TOKEN) {
+          cartList.innerHTML = '<div class="cart-empty">Set your auth token in localStorage as <code>auth_token</code> to view your cart.</div>';
+          return;
+        }
+        const res = await fetch('../server/get_cart.php', { headers: authHeaders() });
+        const data = await res.json();
+        if (!data.success) throw new Error(data.message || 'Failed');
+        if (!data.bookings || data.bookings.length === 0) {
+          cartList.innerHTML = '<div class="cart-empty">No bookings yet.</div>';
+          return;
+        }
+        cartList.innerHTML = data.bookings.map(b => `
+          <div class="cart-item">
+            <div class="line1">${b.service}${b.type ? ' · ' + b.type : ''}</div>
+            <div class="line2">${b.date} ${b.time}</div>
+            <div class="status ${b.changed_since_last_seen ? 'changed' : ''}">${b.status}</div>
+          </div>
+        `).join('');
+      } catch (e) {
+        cartList.innerHTML = '<div class="cart-empty">Unable to load cart.</div>';
+      }
+    }
+
+    async function markSeen() {
+      try {
+        if (!AUTH_TOKEN) return;
+        await fetch('../server/mark_cart_seen.php', { method: 'POST', headers: authHeaders() });
+        await refreshBadge();
+        await openCart();
+      } catch {}
+    }
+
+    cartButton.addEventListener('click', openCart);
+    cartClose.addEventListener('click', () => cartPanel.classList.add('hidden'));
+    cartMarkSeen.addEventListener('click', markSeen);
+    refreshBadge();
+    setInterval(refreshBadge, 10000);
+  });
+</script>
+</body>
+</html>
